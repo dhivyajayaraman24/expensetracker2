@@ -1,0 +1,96 @@
+schema_version: repo-map.v1
+commit: 6cb58c2                      # repo commit this map describes; a mismatch flags a stale map
+
+protected:                           # paths the coding agent must not edit
+  - .codex/
+  - docs/prd.md
+  - docs/ard.md
+
+layers:
+  backend:
+    backend/api/__init__.py: "Backend API package marker for FastAPI modules."
+    backend/api/auth_settings.py: "Google OIDC settings model; GoogleAuthSettings validates required HTTPS URLs, client values, approved_subject, and session/transaction durations from GOOGLE_AUTH_* environment variables."
+    backend/api/google_auth.py: "Google OpenID Connect adapter; AuthTransactionStore holds short-lived flows, exchange_code_for_tokens() calls the token endpoint, verify_google_id_token() validates JWKS-backed ID tokens, and build_google_auth_router() exposes /api/auth/google/start, /auth/google/start, and /auth/google/callback."
+    backend/api/main.py: "FastAPI entry point; creates app, exposes GET /api/health, optionally mounts preview routes, mounts Google auth routes, and serves the React dist index and /assets files."
+    backend/api/passwords.py: "Password hashing helpers; hash_password() creates PBKDF2-HMAC-SHA256 hashes and verify_password() checks stored preview password hashes with constant-time comparison."
+    backend/api/preview_access.py: "Preview-only access API; PreviewAccessSettings loads runtime flags, build_preview_router() exposes /api/preview/status, /api/preview/login, and /api/preview/login-credentials backed by SQLite or PostgreSQL preview accounts."
+    backend/api/seed_demo_access.py: "Preview account seeding CLI and library; loads SeedSettings, validates non-production seed configuration, creates/updates preview_account rows in SQLite or PostgreSQL, and prints sanitized run_seed() results."
+
+  frontend:
+    frontend/index.html: "Vite HTML entry document; defines root mount, viewport metadata, title, noscript copy, and /src/main.jsx module script."
+    frontend/src/App.jsx: "Top-level React app; uses sessionGate, switches between GoogleSignIn and protected ExpenseWorkspace views, renders tracker navigation, sign-out, currency footer, and PreviewLogin."
+    frontend/src/auth/GoogleSignIn.jsx: "Signed-out owner access component; renders Google sign-in button, GoogleMark icon, pending state, focus behavior, and feedback from sessionGate.startSignIn()."
+    frontend/src/auth/ProtectedTracker.jsx: "Protected tracker wrapper; defines PROTECTED_VIEWS, protectedViewLabel(), focuses the active heading, and shows children only while the session generation remains active."
+    frontend/src/auth/sessionGate.js: "In-memory browser session store; creates Google flow IDs, opens sign-in popups, validates same-origin auth messages, tracks expiry, broadcasts sign-out, and exposes sessionGate plus useSessionGate()."
+    frontend/src/expenses/ExpenseForm.jsx: "Expense entry form; renders date, amount, and description controls, field errors, storage warning text, save status, and focus-first-invalid behavior."
+    frontend/src/expenses/ExpenseList.jsx: "Saved expense list view; renders loading, storage-error, empty, and table states with immutable rows and formatted date/amount display."
+    frontend/src/expenses/ExpenseWorkspace.jsx: "Expense workflow container; loads browser-local expenses, validates drafts, saves through expenseController, handles list refreshes, failed saves, session-ended results, and record/list view switching."
+    frontend/src/expenses/businessCurrency.js: "Fixed business currency settings; exports CAD displayPrecision and decimal input hints for the amount field."
+    frontend/src/expenses/expenseController.js: "Session-aware expense orchestration; createExpenseController() gates list/append operations, validates input, serializes writes, handles stale sessions, and maps repository failures to EXPENSE_OUTCOMES."
+    frontend/src/expenses/expenseFormat.js: "Display formatting utilities; formatExactCurrencyAmount() pads without rounding and groups digits, while formatExpenseDateForDisplay() renders date-only values."
+    frontend/src/expenses/expenseRepository.js: "IndexedDB persistence adapter; createExpenseRepository() opens the simple-expense-tracker database, creates the expenses object store, appends records after transaction completion, lists newest first, and raises ExpenseRepositoryError codes."
+    frontend/src/expenses/expenseValidation.js: "Expense validation rules; validates local calendar dates, future dates, positive exact decimal amounts, and trimmed descriptions, returning field-specific EXPENSE_FIELD_MESSAGES."
+    frontend/src/expenses/expenses.css: "Expense feature styles; lays out the form, warning panel, status messages, list cards, responsive table, and validation/error visual states."
+    frontend/src/main.jsx: "React bootstrap; mounts App into #root inside StrictMode and imports global styles."
+    frontend/src/preview/PreviewLogin.jsx: "Disposable preview login panel; checks preview availability, optionally displays configured credentials, posts credential checks, and keeps the real tracker signed out."
+    frontend/src/shell/TrackerShell.jsx: "Application shell component; renders header, navigation slot, theme toggle, main content, browser-local storage warning, and footer."
+    frontend/src/shell/tracker.css: "Tracker shell styles; defines light/dark theme variables, header/footer layout, cards, navigation buttons, preview panel, Google sign-in states, and responsive shell behavior."
+    frontend/src/styles.css: "Global frontend stylesheet; imports tracker shell styles and defines root/body/base element sizing and typography."
+
+  tests:
+    backend/tests/conftest.py: "pytest path setup; inserts backend root into sys.path for api package imports."
+    backend/tests/test_google_auth.py: "Backend Google auth tests; covers start aliases, state/nonce/PKCE cookies, approved callbacks, replay rejection, denied/cancelled/failed outcomes, provider errors, and expired transactions."
+    backend/tests/test_main.py: "FastAPI delivery tests; verifies /api/health and static React entry/assets behavior including 404s for unknown assets."
+    backend/tests/test_preview_access.py: "Preview access tests; covers SQLite seeding, PostgreSQL selection/failure reporting, preview login/status/credential disclosure, and production seed blocking."
+    e2e/features/feat-000-foundation.feature: "Gherkin scenarios for FEAT-000 foundation: signed-out shell, storage warning, theme switching, and preview login with credentials shown or hidden."
+    e2e/features/feat-001-manual-expense-log.feature: "Gherkin scenarios for FEAT-001 manual expense log: valid saves, invalid fields, empty/read-error states, failed saves, session end, storage warnings, clean browser, and cleared data."
+    e2e/features/feat-002-owner-login.feature: "Gherkin scenarios for FEAT-002 owner login: approved sign-in, unapproved/cancelled/blocked/failed sign-in, sign-out, reload, full reopen, other-tab sign-out, and expiry."
+    e2e/fixtures/feat-000-foundation.seed.json: "Seed cases and FAC-to-scenario mappings for foundation preview availability, seeded credentials, theme, and signed-out expectations."
+    e2e/fixtures/feat-001-manual-expense-log.seed.json: "Seed records, draft inputs, invalid form inputs, browser-local storage cases, and FAC-to-scenario mappings for manual expense e2e tests."
+    e2e/fixtures/feat-002-owner-login.seed.json: "Owner-login seed cases and mappings for approved, denied, cancelled, blocked, failed, reload, restore, sign-out, and expired-session scenarios."
+    e2e/support/asgi_app.py: "E2E ASGI wrapper; points preview SQLite data at e2e/.tmp, optionally seeds preview access, and exposes api.main.app for Playwright web servers."
+    e2e/support/foundation.ts: "Playwright foundation helpers; expectSignedOutShell(), expectStorageWarning(), and expectNoExpenseControls() assert public shell behavior."
+    e2e/support/manualExpenseLog.ts: "Playwright manual-expense helpers; reads seed data, freezes dates, seeds IndexedDB, signs in, fills/saves expenses, opens views, and asserts list, draft, warning, and storage states."
+    e2e/support/ownerLogin.ts: "Playwright owner-login helpers; opens signed-out tracker, scripts Google popup outcomes, simulates blocked/closed popups, and asserts public/protected navigation and retry states."
+    e2e/support/seed.ts: "Foundation seed helper; loads feat-000 fixture mappings and exposes previewCredentials() from E2E environment defaults."
+    e2e/tests/feat-000/fac-001.spec.ts: "Playwright FAC-001 foundation test; checks signed-out shell, browser storage warning, theme switching, and absence of expense mutation controls."
+    e2e/tests/feat-000/fac-002.spec.ts: "Playwright FAC-002 foundation tests; verify preview login succeeds with runtime credentials while displayed credentials are either shown or hidden."
+    e2e/tests/feat-001/fac-001.spec.ts: "Playwright FAC-001 manual expense test; saves today and past expenses, checks saved confirmation, displayed values, and absence of edit/delete/currency controls."
+    e2e/tests/feat-001/fac-002.spec.ts: "Playwright FAC-002 manual expense tests; verify missing fields, blank descriptions, invalid/future dates, and zero/negative/nonnumeric amounts do not change the list."
+    e2e/tests/feat-001/fac-003.spec.ts: "Playwright FAC-003 manual expense tests; cover empty list, read failure, and failed save retaining the draft without adding a row."
+    e2e/tests/feat-001/fac-004.spec.ts: "Playwright FAC-004 manual expense tests; cover sign-out, full reopen, and expiry hiding controls until fresh sign-in restores saved local data."
+    e2e/tests/feat-001/fac-005.spec.ts: "Playwright FAC-005 manual expense tests; verify storage warning language, clean-browser isolation, and cleared-site-data empty state."
+    e2e/tests/feat-002/fac-001.spec.ts: "Playwright FAC-001 owner-login test; verifies signed-out public chrome, approved Google sign-in, and protected record/list navigation."
+    e2e/tests/feat-002/fac-002.spec.ts: "Playwright FAC-002 owner-login tests; verify unapproved, cancelled, closed, blocked, and failed Google sign-in outcomes remain signed out and retryable."
+    e2e/tests/feat-002/fac-003.spec.ts: "Playwright FAC-003 owner-login tests; verify sign-out, other-tab sign-out, reload, full reopen, and expired sessions require fresh approval before protected access."
+    frontend/src/App.test.jsx: "React App tests; cover Google popup approval/denial, protected navigation, save/list flows, read/write errors, sign-out clearing, blocked/stale popup handling, expiry, and cross-tab sign-out."
+    frontend/src/auth/GoogleSignIn.test.jsx: "GoogleSignIn component tests; verify sign-in action wiring, pending disabled state, feedback roles, and focus behavior."
+    frontend/src/auth/sessionGate.test.js: "sessionGate unit tests; cover popup flow creation, message origin/source/flow validation, approval expiry, denied/cancelled/failed feedback, popup close/timeout, sign-out, expiry, and broadcast handling."
+    frontend/src/expenses/ExpenseWorkspace.test.jsx: "ExpenseWorkspace tests; verify list loading, save success, invalid focus, read/write errors, session-ended/stale handling, draft reset, and ignored late results."
+    frontend/src/expenses/expenseController.test.js: "Expense controller tests; cover session gating, validation failures, successful list/append, busy writes, storage errors, stale sessions, and database close behavior."
+    frontend/src/expenses/expenseRepository.test.js: "IndexedDB repository tests; use mock IndexedDB to verify schema creation, append/list order, persistence across reopened stores, unavailable/open/read/write failures, and transaction-completion semantics."
+    frontend/src/expenses/expenseValidation.test.js: "Expense validation and formatting tests; cover valid inputs, field-specific failures, local dates, leap days, decimal hints, exact CAD display, missing/invalid fields, whitespace, and precision boundaries."
+    frontend/src/main.test.jsx: "React entry test; imports main.jsx and verifies the root element exists for mounting."
+
+  config:
+    .gitignore: "Repository ignore rules; excludes dependency folders, build output, caches, validation reports, local databases, virtual environments, coverage, logs, and local environment files."
+    backend/.bandit: "Bandit configuration; skips B101 assert checks for backend security scanning."
+    backend/requirements.txt: "Backend Python dependency pins for FastAPI, Uvicorn, Pydantic settings, httpx, PyJWT crypto support, psycopg, pytest, pytest-asyncio, and Bandit."
+    buildiq.preview.json: "BuildIQ preview manifest; enables preview seeding, runs python -m api.seed_demo_access in backend, and declares FastAPI and React preview processes."
+    e2e/.gitignore: "E2E ignore rules; excludes Playwright reports, test results, .tmp runtime data, node_modules, and database files."
+    e2e/package.json: "Playwright package manifest; defines the e2e test script and pinned @playwright/test dev dependency."
+    e2e/playwright.config.ts: "Playwright configuration; defines Chromium project, env defaults, three backend preview servers, three frontend Vite servers, ports, traces, screenshots, and videos."
+    frontend/babel.config.cjs: "Jest Babel configuration; applies current-node @babel/preset-env and automatic React runtime preset."
+    frontend/eslint.config.js: "Frontend ESLint flat config; ignores build artifacts, enables recommended JS, browser/Jest/Node globals, React JSX parsing, react-hooks rules, and jsx-uses-vars."
+    frontend/jest.config.cjs: "Frontend Jest config; collects src coverage, maps CSS imports to test/styleMock.cjs, and uses jsdom."
+    frontend/package.json: "Frontend npm manifest; defines dev/build/preview/test scripts and React, Vite, Jest, Babel, Testing Library, ESLint, and globals dependencies."
+    frontend/src/test/styleMock.cjs: "CSS module mock used by tests under frontend/src."
+    frontend/test/styleMock.cjs: "CSS module mock used by Jest moduleNameMapper."
+    frontend/vite.config.js: "Vite config; enables React plugin and proxies /api plus Google auth start/callback routes to VITE_API_PROXY_TARGET or local FastAPI."
+
+  docs:
+    README.md: "Repository README; names the expense tracker project."
+    docs/ard.md: "Architecture requirements document; defines one-origin FastAPI/React delivery, Google OIDC owner login, IndexedDB-only expense storage, security, data, deployment, testing, and open architecture questions."
+    docs/expense-verification.md: "Release evidence guide; documents automated boundary coverage, manual browser matrix, privacy/network inspection, 1,000-record performance check, release checklist, and KPI-001 manual plan."
+    docs/prd.md: "Product requirements document; defines the simple expense tracker vision, scope, personas, functional and non-functional requirements, acceptance criteria, journeys, risks, and rollout considerations."
+    docs/release.md: "Release verification guide; describes local sample-only verification, Google owner session rollout gates, desktop browser checks, preview database behavior, and production provider checks."
