@@ -118,3 +118,63 @@ test('TASK-001 AC-001 uses local calendar dates and exact display formatting', (
   expect(formatExactCurrencyAmount('1234.567')).toBe('CAD 1,234.567');
   expect(formatExpenseDateForDisplay('2026-01-02')).toBe('Jan 2, 2026');
 });
+
+test('TASK-004 AC-006 covers calendar, whitespace, missing fields, and precision boundaries', () => {
+  /**
+   * feature_id: REQ-001/REQ-002/REQ-005
+   * run_id: 998715d165e44547b0bacc41ee2cb7d8
+   * task_id: TASK-004
+   * acceptance_criterion: AC-006
+   * Verifies date edge cases, whitespace handling, missing and invalid fields,
+   * decimal validity, and preserved exact decimal precision with sample data.
+   */
+  expect(validateExpenseInput({
+    amount: '000001.2300',
+    date: '2024-02-29',
+    description: '\tGroceries\n',
+  }, { localToday: '2024-02-29' })).toEqual({
+    errors: {
+      amount: '',
+      date: '',
+      description: '',
+    },
+    isValid: true,
+    values: {
+      amount: '1.2300',
+      date: '2024-02-29',
+      description: 'Groceries',
+    },
+  });
+
+  expect(validateExpenseInput({}, { localToday: '2026-12-19' })).toEqual({
+    errors: {
+      amount: EXPENSE_FIELD_MESSAGES.amountRequired,
+      date: EXPENSE_FIELD_MESSAGES.dateRequired,
+      description: EXPENSE_FIELD_MESSAGES.descriptionRequired,
+    },
+    isValid: false,
+    values: {
+      amount: '',
+      date: '',
+      description: '',
+    },
+  });
+
+  expect(validateExpenseInput({
+    amount: '12.',
+    date: '2026-04-31',
+    description: 'Invalid month day',
+  }, { localToday: '2026-12-19' }).errors).toEqual({
+    amount: EXPENSE_FIELD_MESSAGES.amountMalformed,
+    date: EXPENSE_FIELD_MESSAGES.dateInvalid,
+    description: '',
+  });
+  expect(normalizeExpenseAmount('0.0001')).toEqual({
+    error: '',
+    value: '0.0001',
+  });
+  expect(formatExactCurrencyAmount('1.234567890123456789')).toBe(
+    'CAD 1.234567890123456789',
+  );
+  expect(formatExactCurrencyAmount('1.2')).toBe('CAD 1.20');
+});

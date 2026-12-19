@@ -26,7 +26,7 @@ function createMockCursor(values, request) {
 }
 
 function createMockIndexedDB(options = {}) {
-  const records = [];
+  const records = options.records ?? [];
   let nextId = 1;
 
   function createTransaction(mode) {
@@ -59,6 +59,11 @@ function createMockIndexedDB(options = {}) {
               request.result = savedRecord.id;
               request.onsuccess?.();
               schedule(() => {
+                if (options.abortAfterWriteSuccess) {
+                  transaction.onabort?.({ type: 'abort' });
+                  return;
+                }
+
                 transaction.oncomplete?.();
               });
             });
@@ -151,6 +156,12 @@ function createMockIndexedDB(options = {}) {
   };
 }
 
+function flushAsyncWork() {
+  return new Promise((resolve) => {
+    schedule(resolve);
+  });
+}
+
 test('TASK-002 AC-002 appends then lists records newest generated key first', async () => {
   /**
    * feature_id: REQ-002/REQ-003
@@ -216,4 +227,90 @@ test('TASK-002 AC-002 rejects aborted writes and open or read failures', async (
 
   await expect(failingReadRepository.listExpenses(failingReadStore.database))
     .rejects.toMatchObject({ code: 'read_failed' });
+});
+
+test('TASK-004 AC-006 persists local records across repository instances', async () => {
+  /**
+   * feature_id: REQ-002/REQ-003
+   * run_id: 998715d165e44547b0bacc41ee2cb7d8
+   * task_id: TASK-004
+   * acceptance_criterion: AC-006
+   * Verifies empty reads, local append persistence, and a new repository
+   * instance reading the same browser database after a simulated restart.
+   */
+  const sharedRecords = [];
+  const firstStore = createMockIndexedDB({ records: sharedRecords });
+  const firstRepository = createExpenseRepository({
+    indexedDB: firstStore.indexedDB,
+  });
+
+  await expect(firstRepository.listExpenses(firstStore.database)).resolves.toEqual([]);
+  await expect(firstRepository.appendExpense(firstStore.database, {
+    amount: '12.3400',
+    date: '2026-12-18',
+    description: 'Shared browser store',
+  })).resolves.toEqual({
+    amount: '12.3400',
+    date: '2026-12-18',
+    description: 'Shared browser store',
+    id: 1,
+  });
+
+  const restartedStore = createMockIndexedDB({ records: sharedRecords });
+  const restartedRepository = createExpenseRepository({
+    indexedDB: restartedStore.indexedDB,
+  });
+
+  await expect(restartedRepository.listExpenses(restartedStore.database))
+    .resolves.toEqual([{
+      amount: '12.3400',
+      date: '2026-12-18',
+      description: 'Shared browser store',
+      id: 1,
+    }]);
+});
+
+test('TASK-004 AC-006 waits for transaction completion and rejects late aborts', async () => {
+  /**
+   * feature_id: REQ-002/REQ-003
+   * run_id: 998715d165e44547b0bacc41ee2cb7d8
+   * task_id: TASK-004
+   * acceptance_criterion: AC-006
+   * Verifies append success depends on transaction completion instead of the
+   * add request success event, and aborts after request success are failures.
+   */
+  const committedStore = createMockIndexedDB();
+  const committedRepository = createExpenseRepository({
+    indexedDB: committedStore.indexedDB,
+  });
+  const saveResult = committedRepository.appendExpense(committedStore.database, {
+    amount: '5.25',
+    date: '2026-12-18',
+    description: 'Commit timing',
+  });
+  let settled = false;
+  saveResult.then(() => {
+    settled = true;
+  });
+
+  await flushAsyncWork();
+  expect(settled).toBe(false);
+
+  await expect(saveResult).resolves.toEqual({
+    amount: '5.25',
+    date: '2026-12-18',
+    description: 'Commit timing',
+    id: 1,
+  });
+
+  const abortingStore = createMockIndexedDB({ abortAfterWriteSuccess: true });
+  const abortingRepository = createExpenseRepository({
+    indexedDB: abortingStore.indexedDB,
+  });
+
+  await expect(abortingRepository.appendExpense(abortingStore.database, {
+    amount: '7.10',
+    date: '2026-12-17',
+    description: 'Abort timing',
+  })).rejects.toMatchObject({ code: 'write_failed' });
 });
