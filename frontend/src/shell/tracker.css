@@ -139,7 +139,10 @@
 .tracker-main:focus-visible,
 .tracker-theme-toggle:focus-visible,
 .tracker-brand:focus-visible,
-.tracker-skip-link:focus-visible {
+.tracker-skip-link:focus-visible,
+.google-sign-in-button:focus-visible,
+.tracker-nav-button:focus-visible,
+.tracker-secondary-button:focus-visible {
   outline: 3px solid var(--tracker-focus);
   outline-offset: 3px;
 }
@@ -173,6 +176,11 @@
 .tracker-lock {
   height: 44px;
   width: 44px;
+}
+
+.google-sign-in-mark {
+  height: 24px;
+  width: 24px;
 }
 
 .tracker-kicker {
@@ -229,6 +237,117 @@
   padding: 24px 0 0;
 }
 
+.google-sign-in-actions,
+.protected-tracker-panel {
+  display: grid;
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.google-sign-in-button,
+.tracker-secondary-button,
+.tracker-nav-button {
+  align-items: center;
+  border-radius: 8px;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-weight: 700;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.google-sign-in-button {
+  background: var(--tracker-blue-strong);
+  border: 1px solid var(--tracker-blue-strong);
+  color: var(--tracker-surface);
+  gap: 10px;
+  max-width: 280px;
+  padding: 0 18px;
+}
+
+.google-sign-in-button:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.google-sign-in-feedback {
+  margin: 0;
+}
+
+.google-sign-in-feedback-error {
+  color: #9f2f2f;
+}
+
+.tracker-shell[data-theme="dark"] .google-sign-in-feedback-error {
+  color: #ffb4ab;
+}
+
+.tracker-nav-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.tracker-nav-button {
+  background: transparent;
+  border: 1px solid var(--tracker-border);
+  color: var(--tracker-blue-strong);
+  padding: 0 12px;
+}
+
+.tracker-nav-button[aria-current="page"] {
+  background: var(--tracker-surface);
+  border-color: var(--tracker-blue);
+  color: var(--tracker-text);
+}
+
+.tracker-nav-button-strong,
+.tracker-secondary-button {
+  background: var(--tracker-blue-strong);
+  border: 1px solid var(--tracker-blue-strong);
+  color: var(--tracker-surface);
+}
+
+.protected-tracker {
+  min-height: 340px;
+  padding: 24px;
+}
+
+.protected-tracker h1,
+.protected-tracker h2 {
+  color: var(--tracker-text);
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  letter-spacing: 0;
+  margin: 0;
+}
+
+.protected-tracker h1 {
+  font-size: 2.45rem;
+  line-height: 1;
+}
+
+.protected-tracker h2 {
+  font-size: 1.65rem;
+}
+
+.protected-tracker p {
+  color: var(--tracker-muted);
+  font-size: 1rem;
+  line-height: 1.65;
+  margin: 0;
+}
+
+.tracker-secondary-button {
+  justify-self: start;
+  padding: 0 16px;
+}
+
+.protected-tracker-status:empty {
+  display: none;
+}
+
 @media (min-width: 640px) {
   .tracker-shell {
     padding: 24px;
@@ -245,6 +364,14 @@
   }
 
   .tracker-owner-card h1 {
+    font-size: 3.4rem;
+  }
+
+  .protected-tracker {
+    padding: 32px;
+  }
+
+  .protected-tracker h1 {
     font-size: 3.4rem;
   }
 }

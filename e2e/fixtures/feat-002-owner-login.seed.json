@@ -1,0 +1,301 @@
+{
+  "feature_id": "FEAT-002",
+  "task_id": "TASK-004",
+  "run_id": "9e7475a77d134094b2aa2e9ca46e4343",
+  "version": 1,
+  "credential_policy": {
+    "stores_credentials": false,
+    "stores_google_tokens": false,
+    "stores_real_google_subjects": false,
+    "approved_identity_source": "server release configuration",
+    "notes": "This fixture describes deterministic owner-login cases only. It stores no credentials, token material, real subjects, random values, production bypasses, or wall-clock timestamps."
+  },
+  "cases": [
+    {
+      "id": "CASE-FEAT-002-STARTUP-SIGNED-OUT",
+      "description": "Tracker starts without an active owner session and exposes only public chrome plus Google sign-in.",
+      "lifecycle_start": {
+        "session": "none",
+        "restored_browser_page": false,
+        "other_tracker_tab": false
+      },
+      "scripted_outcome": {
+        "google_result": "not_started"
+      },
+      "expected_state": {
+        "public_chrome_available": true,
+        "google_sign_in_available": true,
+        "protected_record_navigation_available": false,
+        "protected_list_navigation_available": false
+      }
+    },
+    {
+      "id": "CASE-FEAT-002-APPROVED-SIGN-IN",
+      "description": "Pre-approved Google identity opens the protected tracker navigation for the current in-memory session.",
+      "lifecycle_start": {
+        "session": "none",
+        "restored_browser_page": false,
+        "other_tracker_tab": false
+      },
+      "scripted_outcome": {
+        "google_result": "approved",
+        "identity_case": "configured-approved-owner",
+        "session_duration": "configured-positive-fixed-duration"
+      },
+      "expected_state": {
+        "protected_record_navigation_available": true,
+        "protected_list_navigation_available": true,
+        "requires_fresh_sign_in": false
+      }
+    },
+    {
+      "id": "CASE-FEAT-002-UNAPPROVED-ACCOUNT",
+      "description": "A Google identity that does not match the configured approved owner is rejected.",
+      "lifecycle_start": {
+        "session": "none",
+        "restored_browser_page": false,
+        "other_tracker_tab": false
+      },
+      "scripted_outcome": {
+        "google_result": "denied",
+        "identity_case": "unapproved-account"
+      },
+      "expected_state": {
+        "not_allowed_message": true,
+        "google_sign_in_available": true,
+        "protected_record_navigation_available": false,
+        "protected_list_navigation_available": false
+      }
+    },
+    {
+      "id": "CASE-FEAT-002-CANCELLED-POPUP",
+      "description": "The Google sign-in flow is cancelled before approval.",
+      "lifecycle_start": {
+        "session": "none",
+        "restored_browser_page": false,
+        "other_tracker_tab": false
+      },
+      "scripted_outcome": {
+        "google_result": "cancelled"
+      },
+      "expected_state": {
+        "signed_out": true,
+        "google_sign_in_available": true,
+        "protected_actions_denied": true
+      }
+    },
+    {
+      "id": "CASE-FEAT-002-CLOSED-POPUP",
+      "description": "The Google sign-in popup closes before approval.",
+      "lifecycle_start": {
+        "session": "none",
+        "restored_browser_page": false,
+        "other_tracker_tab": false
+      },
+      "scripted_outcome": {
+        "google_result": "popup_closed"
+      },
+      "expected_state": {
+        "signed_out": true,
+        "google_sign_in_available": true,
+        "protected_actions_denied": true
+      }
+    },
+    {
+      "id": "CASE-FEAT-002-BLOCKED-POPUP",
+      "description": "The browser blocks the Google sign-in popup.",
+      "lifecycle_start": {
+        "session": "none",
+        "restored_browser_page": false,
+        "other_tracker_tab": false
+      },
+      "scripted_outcome": {
+        "google_result": "popup_blocked"
+      },
+      "expected_state": {
+        "signed_out": true,
+        "google_sign_in_available": true,
+        "protected_actions_denied": true
+      }
+    },
+    {
+      "id": "CASE-FEAT-002-FAILED-SIGN-IN",
+      "description": "Google sign-in fails before an approved tracker session is created.",
+      "lifecycle_start": {
+        "session": "none",
+        "restored_browser_page": false,
+        "other_tracker_tab": false
+      },
+      "scripted_outcome": {
+        "google_result": "failed"
+      },
+      "expected_state": {
+        "signed_out": true,
+        "google_sign_in_available": true,
+        "protected_actions_denied": true
+      }
+    },
+    {
+      "id": "CASE-FEAT-002-SIGN-OUT",
+      "description": "Explicit sign-out ends tracker access without deleting the saved browser-local expense.",
+      "lifecycle_start": {
+        "session": "active-approved",
+        "saved_expense_fixture": "browser-local-saved-expense",
+        "restored_browser_page": false,
+        "other_tracker_tab": false
+      },
+      "scripted_outcome": {
+        "owner_action": "sign_out",
+        "next_google_result": "approved"
+      },
+      "expected_state": {
+        "returns_to_google_sign_in": true,
+        "protected_actions_denied_until_fresh_sign_in": true,
+        "saved_expense_visible_after_fresh_sign_in": true
+      }
+    },
+    {
+      "id": "CASE-FEAT-002-OTHER-TAB-SIGN-OUT",
+      "description": "Sign-out from another open tracker tab ends access in this tab without deleting the saved browser-local expense.",
+      "lifecycle_start": {
+        "session": "active-approved",
+        "saved_expense_fixture": "browser-local-saved-expense",
+        "restored_browser_page": false,
+        "other_tracker_tab": true
+      },
+      "scripted_outcome": {
+        "other_tab_action": "sign_out",
+        "next_google_result": "approved"
+      },
+      "expected_state": {
+        "returns_to_google_sign_in": true,
+        "protected_actions_denied_until_fresh_sign_in": true,
+        "saved_expense_visible_after_fresh_sign_in": true
+      }
+    },
+    {
+      "id": "CASE-FEAT-002-RELOAD-REQUIRES-SIGN-IN",
+      "description": "Reloading the tracker discards in-memory access and requires fresh approval before showing saved data.",
+      "lifecycle_start": {
+        "session": "active-approved",
+        "saved_expense_fixture": "browser-local-saved-expense",
+        "restored_browser_page": false,
+        "other_tracker_tab": false
+      },
+      "scripted_outcome": {
+        "browser_action": "reload",
+        "next_google_result": "approved"
+      },
+      "expected_state": {
+        "returns_to_google_sign_in": true,
+        "protected_actions_denied_until_fresh_sign_in": true,
+        "saved_expense_visible_after_fresh_sign_in": true
+      }
+    },
+    {
+      "id": "CASE-FEAT-002-FULL-REOPEN-RESTORE",
+      "description": "A full browser close and restored tracker page starts signed out and requires fresh approval before showing saved data.",
+      "lifecycle_start": {
+        "session": "active-approved",
+        "saved_expense_fixture": "browser-local-saved-expense",
+        "restored_browser_page": true,
+        "other_tracker_tab": false
+      },
+      "scripted_outcome": {
+        "browser_action": "full_close_and_restore",
+        "next_google_result": "approved"
+      },
+      "expected_state": {
+        "returns_to_google_sign_in": true,
+        "protected_actions_denied_until_fresh_sign_in": true,
+        "saved_expense_visible_after_fresh_sign_in": true
+      }
+    },
+    {
+      "id": "CASE-FEAT-002-ALREADY-EXPIRED",
+      "description": "A resumed tracker page with an already-expired in-memory session denies protected access until fresh approval.",
+      "lifecycle_start": {
+        "session": "already-expired",
+        "restored_browser_page": true,
+        "other_tracker_tab": false
+      },
+      "scripted_outcome": {
+        "protected_action": "attempted_before_fresh_sign_in",
+        "next_google_result": "approved"
+      },
+      "expected_state": {
+        "returns_to_google_sign_in": true,
+        "protected_actions_denied_until_fresh_sign_in": true,
+        "protected_navigation_available_after_fresh_sign_in": true
+      }
+    }
+  ],
+  "scenario_mappings": [
+    {
+      "feature_acceptance_criterion_id": "FAC-001",
+      "scenario": "Approved Google sign-in opens the protected tracker",
+      "case_ids": [
+        "CASE-FEAT-002-STARTUP-SIGNED-OUT",
+        "CASE-FEAT-002-APPROVED-SIGN-IN"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-002",
+      "scenario": "Unapproved Google account remains signed out",
+      "case_ids": [
+        "CASE-FEAT-002-UNAPPROVED-ACCOUNT"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-002",
+      "scenario": "Cancelled or closed Google sign-in remains retryable",
+      "case_ids": [
+        "CASE-FEAT-002-CANCELLED-POPUP",
+        "CASE-FEAT-002-CLOSED-POPUP"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-002",
+      "scenario": "Blocked popup or failed Google sign-in remains retryable",
+      "case_ids": [
+        "CASE-FEAT-002-BLOCKED-POPUP",
+        "CASE-FEAT-002-FAILED-SIGN-IN"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-003",
+      "scenario": "Signing out ends access until fresh approval",
+      "case_ids": [
+        "CASE-FEAT-002-SIGN-OUT"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-003",
+      "scenario": "Sign-out in another tracker tab ends access here",
+      "case_ids": [
+        "CASE-FEAT-002-OTHER-TAB-SIGN-OUT"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-003",
+      "scenario": "Reload requires fresh approval before protected access",
+      "case_ids": [
+        "CASE-FEAT-002-RELOAD-REQUIRES-SIGN-IN"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-003",
+      "scenario": "Full browser reopen with restoration requires fresh approval",
+      "case_ids": [
+        "CASE-FEAT-002-FULL-REOPEN-RESTORE"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-003",
+      "scenario": "Already-expired session state requires fresh approval",
+      "case_ids": [
+        "CASE-FEAT-002-ALREADY-EXPIRED"
+      ]
+    }
+  ]
+}

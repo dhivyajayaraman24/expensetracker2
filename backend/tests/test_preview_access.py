@@ -13,8 +13,8 @@ from api.seed_demo_access import (
     SeedSettings,
 )
 
-VALID_PREVIEW_VALUE = "-".join(("preview", "pass"))
-INVALID_PREVIEW_VALUE = "-".join(("not", "valid"))
+VALID_PREVIEW_VALUE = "preview-pass"
+INVALID_PREVIEW_VALUE = "not-valid"
 
 
 def _settings(
