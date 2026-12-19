@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -6,51 +7,267 @@ import {
 } from '@testing-library/react';
 
 import App from './App.jsx';
+import {
+  AUTH_RESULT_MESSAGE_TYPE,
+  sessionGate,
+} from './auth/sessionGate.js';
 
 const originalFetch = global.fetch;
+const originalOpen = window.open;
+
+async function approveCurrentPopup(popup, expiresAt = Date.now() + 60000) {
+  const popupUrl = new URL(window.open.mock.calls[0][0], window.location.origin);
+
+  await act(async () => {
+    window.dispatchEvent(new MessageEvent('message', {
+      data: {
+        type: AUTH_RESULT_MESSAGE_TYPE,
+        flowId: popupUrl.searchParams.get('flow'),
+        outcome: 'approved',
+        expiresAt,
+      },
+      origin: window.location.origin,
+      source: popup,
+    }));
+  });
+}
 
 afterEach(() => {
   global.fetch = originalFetch;
+  window.open = originalOpen;
+  sessionGate.invalidate({ feedback: '', broadcast: false });
+  jest.useRealTimers();
+  jest.restoreAllMocks();
 });
 
-test('TASK-002 AC-002 renders signed-out branding and storage warning', () => {
+test('TASK-002 AC-002 opens Google popup and approved result opens protected area', async () => {
   /**
-   * run_id: a467711e701f4e4582ce66d6cb2bf158
+   * run_id: 9e7475a77d134094b2aa2e9ca46e4343
    * task_id: TASK-002
    * acceptance_criterion: AC-002
-   * Verifies the shell shows the brand, owner gate, and local-storage warning.
+   * Verifies Google sign-in uses the relative /api start route and an
+   * approved same-origin popup message opens protected tracker navigation.
    */
+  const popup = { closed: false, close: jest.fn() };
+  window.open = jest.fn(() => popup);
+
   render(<App />);
 
-  expect(screen.getByRole('link', { name: /simple expense tracker home/i })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /sign in with google/i }));
+
+  expect(window.open).toHaveBeenCalledTimes(1);
+  expect(window.open.mock.calls[0][0]).toMatch(/^\/api\/auth\/google\/start\?flow=/u);
+  expect(screen.getByRole('button', { name: /waiting for google/i }).disabled).toBe(true);
+
+  const popupUrl = new URL(window.open.mock.calls[0][0], window.location.origin);
+  const flowId = popupUrl.searchParams.get('flow');
+  await act(async () => {
+    window.dispatchEvent(new MessageEvent('message', {
+      data: {
+        type: AUTH_RESULT_MESSAGE_TYPE,
+        flowId,
+        outcome: 'approved',
+        expiresAt: Date.now() + 60000,
+      },
+      origin: window.location.origin,
+      source: popup,
+    }));
+  });
+
+  expect(await screen.findByRole('button', { name: /record expense/i })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /expense list/i })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /sign out/i })).toBeTruthy();
+  expect(screen.getByRole('heading', { name: /record expense/i })).toBeTruthy();
+});
+
+test('TASK-002 AC-002 switches between protected tracker mounts after approval', async () => {
+  /**
+   * run_id: 9e7475a77d134094b2aa2e9ca46e4343
+   * task_id: TASK-002
+   * acceptance_criterion: AC-002
+   * Verifies the approved session starts on Record expense and the protected
+   * navigation can switch to the Expense list mount behind the active guard.
+   */
+  const popup = { closed: false, close: jest.fn() };
+  window.open = jest.fn(() => popup);
+
+  render(<App />);
+
+  fireEvent.click(screen.getByRole('button', { name: /sign in with google/i }));
+  await approveCurrentPopup(popup);
+
+  const expenseListButton = await screen.findByRole('button', { name: /expense list/i });
+  fireEvent.click(expenseListButton);
+
+  expect(screen.getByRole('heading', { name: /expense list/i })).toBeTruthy();
+  expect(expenseListButton.getAttribute('aria-current')).toBe('page');
+  expect(screen.getByText(/ready for FEAT-001/i)).toBeTruthy();
+});
+
+test('TASK-002 AC-002 non-approved results offer retry without opening tracker', async () => {
+  /**
+   * run_id: 9e7475a77d134094b2aa2e9ca46e4343
+   * task_id: TASK-002
+   * acceptance_criterion: AC-002
+   * Verifies denied, cancelled, and failed Google outcomes keep the protected
+   * area closed and return the primary sign-in action for retry.
+   */
+  const outcomes = [
+    { outcome: 'denied', message: /not approved/i },
+    { outcome: 'cancelled', message: /cancelled/i },
+    { outcome: 'failed', message: /failed/i },
+  ];
+
+  for (const { outcome, message } of outcomes) {
+    const popup = { closed: false, close: jest.fn() };
+    window.open = jest.fn(() => popup);
+    const { unmount } = render(<App />);
+
+    fireEvent.click(screen.getByRole('button', { name: /sign in with google/i }));
+
+    const popupUrl = new URL(window.open.mock.calls[0][0], window.location.origin);
+    await act(async () => {
+      window.dispatchEvent(new MessageEvent('message', {
+        data: {
+          type: AUTH_RESULT_MESSAGE_TYPE,
+          flowId: popupUrl.searchParams.get('flow'),
+          outcome,
+        },
+        origin: window.location.origin,
+        source: popup,
+      }));
+    });
+
+    expect(screen.getByRole('button', { name: /sign in with google/i }).disabled).toBe(false);
+    expect(screen.getByText(message)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /sign out/i })).toBeNull();
+
+    unmount();
+    sessionGate.invalidate({ feedback: '', broadcast: false });
+  }
+});
+
+test('TASK-002 AC-002 blocked and stale popup results keep retry signed out', async () => {
+  /**
+   * run_id: 9e7475a77d134094b2aa2e9ca46e4343
+   * task_id: TASK-002
+   * acceptance_criterion: AC-002
+   * Verifies blocked popups and stale or cross-origin popup messages do not
+   * create a session and keep the retry action available.
+   */
+  window.open = jest.fn(() => null);
+  const { unmount } = render(<App />);
+
+  fireEvent.click(screen.getByRole('button', { name: /sign in with google/i }));
+
+  expect(screen.getByText(/popup was blocked/i)).toBeTruthy();
+  expect(screen.getByRole('button', { name: /sign in with google/i }).disabled).toBe(false);
+
+  unmount();
+  sessionGate.invalidate({ feedback: '', broadcast: false });
+
+  const popup = { closed: false, close: jest.fn() };
+  window.open = jest.fn(() => popup);
+  render(<App />);
+
+  fireEvent.click(screen.getByRole('button', { name: /sign in with google/i }));
+  const popupUrl = new URL(window.open.mock.calls[0][0], window.location.origin);
+
+  await act(async () => {
+    window.dispatchEvent(new MessageEvent('message', {
+      data: {
+        type: AUTH_RESULT_MESSAGE_TYPE,
+        flowId: popupUrl.searchParams.get('flow'),
+        outcome: 'approved',
+        expiresAt: Date.now() + 60000,
+      },
+      origin: 'https://example.test',
+      source: popup,
+    }));
+  });
+
+  expect(screen.getByRole('button', { name: /waiting for google/i }).disabled).toBe(true);
+
+  await act(async () => {
+    window.dispatchEvent(new MessageEvent('message', {
+      data: {
+        type: AUTH_RESULT_MESSAGE_TYPE,
+        flowId: popupUrl.searchParams.get('flow'),
+        outcome: 'approved',
+        expiresAt: Date.now() - 1,
+      },
+      origin: window.location.origin,
+      source: popup,
+    }));
+  });
+
+  expect(screen.getByText(/expired before it could open/i)).toBeTruthy();
+  expect(screen.getByRole('button', { name: /sign in with google/i }).disabled).toBe(false);
+  expect(screen.queryByRole('button', { name: /sign out/i })).toBeNull();
+});
+
+test('TASK-002 AC-003 sign-out returns tabs to signed-out navigation', async () => {
+  /**
+   * run_id: 9e7475a77d134094b2aa2e9ca46e4343
+   * task_id: TASK-002
+   * acceptance_criterion: AC-003
+   * Verifies local sign-out invalidates protected access, clears protected
+   * navigation, and returns focusable Google sign-in feedback.
+   */
+  const popup = { closed: false, close: jest.fn() };
+  window.open = jest.fn(() => popup);
+
+  render(<App />);
+
+  fireEvent.click(screen.getByRole('button', { name: /sign in with google/i }));
+  const popupUrl = new URL(window.open.mock.calls[0][0], window.location.origin);
+  await act(async () => {
+    window.dispatchEvent(new MessageEvent('message', {
+      data: {
+        type: AUTH_RESULT_MESSAGE_TYPE,
+        flowId: popupUrl.searchParams.get('flow'),
+        outcome: 'approved',
+        expiresAt: Date.now() + 60000,
+      },
+      origin: window.location.origin,
+      source: popup,
+    }));
+  });
+
+  fireEvent.click(await screen.findByRole('button', { name: /sign out/i }));
+
   expect(screen.getByRole('heading', { name: /sign in to your tracker/i })).toBeTruthy();
-  expect(screen.getByText(/pre-approved/i)).toBeTruthy();
-  expect(screen.getByRole('heading', { name: /your expenses stay here/i })).toBeTruthy();
-  expect(screen.getByText(/aren't uploaded/i)).toBeTruthy();
-  expect(screen.queryByRole('button', { name: /sign in/i })).toBeNull();
+  expect(screen.getByText(/you signed out/i)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /expense list/i })).toBeNull();
+  expect(screen.queryByRole('button', { name: /sign out/i })).toBeNull();
 });
 
-test('TASK-002 AC-002 toggles theme without revealing expense controls', () => {
+test('TASK-002 AC-003 fixed expiry returns to signed-out navigation', async () => {
   /**
-   * run_id: a467711e701f4e4582ce66d6cb2bf158
+   * run_id: 9e7475a77d134094b2aa2e9ca46e4343
    * task_id: TASK-002
-   * acceptance_criterion: AC-002
-   * Verifies the theme button changes shell palette state without adding
-   * expense entry controls to the signed-out view.
+   * acceptance_criterion: AC-003
+   * Verifies the fixed in-memory session expiry invalidates protected access
+   * and restores the signed-out Google gate.
    */
+  jest.useFakeTimers();
+  const popup = { closed: false, close: jest.fn() };
+  window.open = jest.fn(() => popup);
+
   render(<App />);
 
-  const themeButton = screen.getByRole('button', { name: /switch to dark theme/i });
-  const shell = themeButton.closest('.tracker-shell');
+  fireEvent.click(screen.getByRole('button', { name: /sign in with google/i }));
+  await approveCurrentPopup(popup, Date.now() + 1000);
 
-  expect(shell?.getAttribute('data-theme')).toBe('light');
-  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(await screen.findByRole('button', { name: /sign out/i })).toBeTruthy();
 
-  fireEvent.click(themeButton);
+  await act(async () => {
+    jest.advanceTimersByTime(1000);
+  });
 
-  expect(shell?.getAttribute('data-theme')).toBe('dark');
-  expect(screen.getByRole('button', { name: /switch to light theme/i })).toBeTruthy();
-  expect(screen.queryByRole('textbox')).toBeNull();
+  expect(screen.getByRole('heading', { name: /sign in to your tracker/i })).toBeTruthy();
+  expect(screen.getByText(/session expired/i)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /sign out/i })).toBeNull();
 });
 
 test('TASK-004 AC-007 confirms preview credentials without signing in tracker', async () => {

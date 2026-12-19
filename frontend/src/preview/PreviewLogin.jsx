@@ -154,15 +154,20 @@ export default function PreviewLogin() {
 
   async function submitPreviewLogin(event) {
     event.preventDefault();
+    const submittedForm = form;
     setIsSubmitting(true);
     setFeedback('');
     setError('');
+    setForm((currentForm) => ({
+      ...currentForm,
+      password: '',
+    }));
 
     try {
       const response = await fetch('/api/preview/login', {
         body: JSON.stringify({
-          email: form.email,
-          password: form.password,
+          email: submittedForm.email,
+          password: submittedForm.password,
         }),
         cache: 'no-store',
         headers: {
@@ -178,10 +183,6 @@ export default function PreviewLogin() {
       }
 
       setFeedback('Preview credentials confirmed. The tracker remains signed out.');
-      setForm((currentForm) => ({
-        ...currentForm,
-        password: '',
-      }));
     } catch {
       setError('Preview login is unavailable. Try again in a moment.');
     } finally {

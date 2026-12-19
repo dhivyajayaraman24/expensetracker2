@@ -11,6 +11,14 @@ export default defineConfig({
         target: apiProxyTarget,
         changeOrigin: true,
       },
+      '/auth/google/start': {
+        target: apiProxyTarget,
+        changeOrigin: true,
+      },
+      '/auth/google/callback': {
+        target: apiProxyTarget,
+        changeOrigin: true,
+      },
     },
   },
 });
