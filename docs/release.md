@@ -1,0 +1,32 @@
+# Release Verification
+
+This release is designed for one-origin managed HTTPS delivery: the provider
+runs FastAPI as the public service and serves the React production build from
+`frontend/dist` through the same origin. The canonical production origin and
+alert recipient are operator-provided settings and should stay stable across
+releases.
+
+## Local Sample-Only Verification
+
+1. Install frontend dependencies in `frontend/` and backend dependencies in
+   `backend/`.
+2. Start FastAPI from `backend/` with `api.main:app`.
+3. Start the Vite preview process from `frontend/`; relative `/api` requests
+   proxy to `VITE_API_PROXY_TARGET` or `http://127.0.0.1:8000`.
+4. Confirm `GET /api/health` returns `{"status":"ok"}`.
+5. Build the React client and confirm FastAPI serves `GET /`, matching
+   `/assets/{asset}` files, and `404` for an unknown asset.
+
+## Production Provider Checks
+
+Capture these checks separately for each production release:
+
+- Production HTTPS response: record the status and response body for `GET /`.
+- Provider reachability: record the provider-native health or reachability
+  result for the stable canonical origin.
+- Alert delivery: trigger the provider test notification or a failing test URL
+  and record that the configured recipient received the alert.
+
+Do not report an uptime percentage or alert response SLA for this release.
+Expense logging, browser telemetry, production password login, and account
+database behavior are outside this task.
