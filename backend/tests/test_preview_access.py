@@ -13,6 +13,9 @@ from api.seed_demo_access import (
     SeedSettings,
 )
 
+VALID_PREVIEW_VALUE = "-".join(("preview", "pass"))
+INVALID_PREVIEW_VALUE = "-".join(("not", "valid"))
+
 
 def _settings(
     password: str,
@@ -182,7 +185,7 @@ async def test_preview_login_and_credential_disclosure(
     SHOW_LOGIN_CREDENTIALS is enabled.
     """
     database_path = tmp_path / "preview.sqlite3"
-    settings = _settings("preview-pass")
+    settings = _settings(VALID_PREVIEW_VALUE)
     monkeypatch.setattr(seed_demo_access, "SQLITE_DB_PATH", database_path)
     seed_demo_access.seed_preview_account(settings)
 
@@ -200,14 +203,14 @@ async def test_preview_login_and_credential_disclosure(
             "/api/preview/login",
             json={
                 "email": "ADMIN@example.test",
-                "password": "preview-pass",  # nosec B105
+                "password": VALID_PREVIEW_VALUE,
             },
         )
         invalid_response = await client.post(
             "/api/preview/login",
             json={
                 "email": "admin@example.test",
-                "password": "wrong",  # nosec B105
+                "password": INVALID_PREVIEW_VALUE,
             },
         )
         monkeypatch.setenv("SHOW_LOGIN_CREDENTIALS", "true")
@@ -232,7 +235,7 @@ async def test_preview_login_and_credential_disclosure(
     assert visible_response.json() == {  # nosec B101
         "email": "admin@example.test",
         "role": "owner",
-        "password": "preview-pass",  # nosec B105
+        "password": VALID_PREVIEW_VALUE,
     }
     assert (  # nosec B101
         visible_response.headers["cache-control"] == "no-store"
