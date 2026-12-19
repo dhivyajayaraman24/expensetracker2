@@ -1,0 +1,101 @@
+{
+  "feature_id": "FEAT-000",
+  "task_id": "TASK-005",
+  "run_id": "a467711e701f4e4582ce66d6cb2bf158",
+  "version": 1,
+  "credential_policy": {
+    "stores_credentials": false,
+    "runtime_credential_source": "preview runtime environment",
+    "notes": "This fixture intentionally stores no preview credential values, hashes, tokens or production credential material."
+  },
+  "cases": [
+    {
+      "id": "CASE-FEAT-000-SIGNED-OUT-LIGHT",
+      "description": "Signed-out tracker shell opens in the light theme with preview access unavailable.",
+      "settings": {
+        "theme": "light",
+        "preview_access_enabled": false,
+        "show_login_credentials": false
+      },
+      "expected_state": {
+        "signed_out_shell": true,
+        "storage_warning": true,
+        "expense_controls_available": false
+      }
+    },
+    {
+      "id": "CASE-FEAT-000-SIGNED-OUT-DARK",
+      "description": "Signed-out tracker shell supports switching to the dark theme without exposing expense controls.",
+      "settings": {
+        "theme": "dark",
+        "preview_access_enabled": false,
+        "show_login_credentials": false
+      },
+      "expected_state": {
+        "signed_out_shell": true,
+        "storage_warning": true,
+        "expense_controls_available": false
+      }
+    },
+    {
+      "id": "CASE-FEAT-000-PREVIEW-DISPLAY-ON",
+      "description": "Preview access is enabled and the runtime configured email, role and password may be displayed.",
+      "settings": {
+        "theme": "light",
+        "preview_access_enabled": true,
+        "show_login_credentials": true,
+        "seed_initial_login": true,
+        "runtime_configured_credentials_required": true
+      },
+      "expected_state": {
+        "preview_login_available": true,
+        "credentials_displayed": true,
+        "preview_only_confirmation": true,
+        "tracker_unlocked": false,
+        "expense_controls_available": false
+      }
+    },
+    {
+      "id": "CASE-FEAT-000-PREVIEW-DISPLAY-OFF",
+      "description": "Preview access is enabled and runtime configured credentials work without being displayed.",
+      "settings": {
+        "theme": "light",
+        "preview_access_enabled": true,
+        "show_login_credentials": false,
+        "seed_initial_login": true,
+        "runtime_configured_credentials_required": true
+      },
+      "expected_state": {
+        "preview_login_available": true,
+        "credentials_displayed": false,
+        "preview_only_confirmation": true,
+        "tracker_unlocked": false,
+        "expense_controls_available": false
+      }
+    }
+  ],
+  "scenario_mappings": [
+    {
+      "feature_acceptance_criterion_id": "FAC-001",
+      "scenario": "Signed-out foundation shell protects expense controls",
+      "case_ids": [
+        "CASE-FEAT-000-SIGNED-OUT-LIGHT",
+        "CASE-FEAT-000-SIGNED-OUT-DARK"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-002",
+      "scenario": "Preview login confirms configured credentials when display is enabled",
+      "case_ids": [
+        "CASE-FEAT-000-PREVIEW-DISPLAY-ON"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-002",
+      "scenario": "Preview login confirms configured credentials when display is disabled",
+      "case_ids": [
+        "CASE-FEAT-000-PREVIEW-DISPLAY-OFF"
+      ]
+    }
+  ]
+}
