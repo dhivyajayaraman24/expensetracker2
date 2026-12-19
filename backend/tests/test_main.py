@@ -6,6 +6,18 @@ from httpx import ASGITransport, AsyncClient
 from api import main
 
 
+def expect_equal(actual: object, expected: object, label: str) -> None:
+    """Fail with pytest without relying on optimized-away assert statements."""
+    if actual != expected:
+        pytest.fail(f"{label}: expected {expected!r}, got {actual!r}")
+
+
+def expect_contains(member: object, container: object, label: str) -> None:
+    """Fail with pytest when a required value is not present."""
+    if member not in container:
+        pytest.fail(f"{label}: expected {member!r} to be present in {container!r}")
+
+
 @pytest.mark.asyncio
 async def test_health_returns_ok() -> None:
     """
@@ -18,8 +30,8 @@ async def test_health_returns_ok() -> None:
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         response = await client.get("/api/health")
 
-    assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    expect_equal(response.status_code, 200, "health status code")
+    expect_equal(response.json(), {"status": "ok"}, "health response body")
 
 
 @pytest.mark.asyncio
@@ -51,8 +63,16 @@ async def test_production_static_entry_asset_and_missing_asset(
         asset_response = await client.get("/assets/app.css")
         missing_response = await client.get("/assets/missing.css")
 
-    assert entry_response.status_code == 200
-    assert "text/html" in entry_response.headers["content-type"]
-    assert asset_response.status_code == 200
-    assert "text/css" in asset_response.headers["content-type"]
-    assert missing_response.status_code == 404
+    expect_equal(entry_response.status_code, 200, "entry status code")
+    expect_contains(
+        "text/html",
+        entry_response.headers["content-type"],
+        "entry content type",
+    )
+    expect_equal(asset_response.status_code, 200, "asset status code")
+    expect_contains(
+        "text/css",
+        asset_response.headers["content-type"],
+        "asset content type",
+    )
+    expect_equal(missing_response.status_code, 404, "missing asset status code")
