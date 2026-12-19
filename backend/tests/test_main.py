@@ -30,8 +30,8 @@ async def test_health_returns_ok() -> None:
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         response = await client.get("/api/health")
 
-    expect_equal(response.status_code, 200, "health status code")
-    expect_equal(response.json(), {"status": "ok"}, "health response body")
+    assert response.status_code == 200  # nosec B101
+    assert response.json() == {"status": "ok"}  # nosec B101
 
 
 @pytest.mark.asyncio
@@ -63,16 +63,12 @@ async def test_production_static_entry_asset_and_missing_asset(
         asset_response = await client.get("/assets/app.css")
         missing_response = await client.get("/assets/missing.css")
 
-    expect_equal(entry_response.status_code, 200, "entry status code")
-    expect_contains(
-        "text/html",
-        entry_response.headers["content-type"],
-        "entry content type",
+    assert entry_response.status_code == 200  # nosec B101
+    assert (  # nosec B101
+        "text/html" in entry_response.headers["content-type"]
     )
-    expect_equal(asset_response.status_code, 200, "asset status code")
-    expect_contains(
-        "text/css",
-        asset_response.headers["content-type"],
-        "asset content type",
+    assert asset_response.status_code == 200  # nosec B101
+    assert (  # nosec B101
+        "text/css" in asset_response.headers["content-type"]
     )
-    expect_equal(missing_response.status_code, 404, "missing asset status code")
+    assert missing_response.status_code == 404  # nosec B101

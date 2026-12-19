@@ -6,14 +6,14 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from api.preview_access import build_preview_router, preview_routes_enabled
+
 
 class HealthResponse(BaseModel):
     """Health check response body."""
 
     status: str
 
-
-app = FastAPI(title="Expense Tracker")
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _DIST_DIR = _REPO_ROOT / "frontend" / "dist"
@@ -36,6 +36,11 @@ def _frontend_entry_response() -> FileResponse:
             detail="Frontend build is not available.",
         )
     return FileResponse(_INDEX_FILE, media_type="text/html")
+
+
+app = FastAPI(title="Expense Tracker")
+if preview_routes_enabled():
+    app.include_router(build_preview_router())
 
 
 @app.get(
