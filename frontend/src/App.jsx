@@ -6,14 +6,17 @@ import ProtectedTracker, {
   protectedViewLabel,
 } from './auth/ProtectedTracker.jsx';
 import { sessionGate, useSessionGate } from './auth/sessionGate.js';
+import ExpenseWorkspace from './expenses/ExpenseWorkspace.jsx';
+import { BUSINESS_CURRENCY } from './expenses/businessCurrency.js';
 import PreviewLogin from './preview/PreviewLogin.jsx';
 import TrackerShell from './shell/TrackerShell.jsx';
 
-export default function App() {
+export default function App({ expenseController } = {}) {
   const session = useSessionGate();
   const hasActiveSession = sessionGate.isActive(session.generation);
   const [viewState, setViewState] = useState({
     generation: 0,
+    listRefreshKey: 0,
     view: PROTECTED_VIEWS.record,
   });
   const activeView = (
@@ -21,15 +24,33 @@ export default function App() {
       ? viewState.view
       : PROTECTED_VIEWS.record
   );
+  const activeListRefreshKey = (
+    viewState.generation === session.generation
+      ? viewState.listRefreshKey
+      : 0
+  );
 
-  function showProtectedView(nextView) {
+  function showProtectedView(nextView, options = {}) {
     if (!sessionGate.guard(session.generation)) {
       return;
     }
 
-    setViewState({
-      generation: session.generation,
-      view: nextView,
+    setViewState((current) => {
+      const listRefreshKey = (
+        current.generation === session.generation
+          ? current.listRefreshKey
+          : 0
+      );
+      const shouldRefreshList = (
+        nextView === PROTECTED_VIEWS.list
+        && options.refreshList !== false
+      );
+
+      return {
+        generation: session.generation,
+        listRefreshKey: shouldRefreshList ? listRefreshKey + 1 : listRefreshKey,
+        view: nextView,
+      };
     });
   }
 
@@ -65,17 +86,24 @@ export default function App() {
       navigation={navigation}
       footer={(
         <>
-          <span>Currency follows your tracker settings.</span>
+          <span>{`Currency: ${BUSINESS_CURRENCY.code}`}</span>
           <PreviewLogin />
         </>
       )}
     >
       {hasActiveSession ? (
-        <ProtectedTracker generation={session.generation} view={activeView}>
-          <p>
-            The protected expense workspace is ready for FEAT-001 to mount in
-            this live browser session.
-          </p>
+        <ProtectedTracker
+          generation={session.generation}
+          key={session.generation}
+          view={activeView}
+        >
+          <ExpenseWorkspace
+            controller={expenseController}
+            generation={session.generation}
+            listRefreshKey={activeListRefreshKey}
+            onViewChange={showProtectedView}
+            view={activeView}
+          />
         </ProtectedTracker>
       ) : (
         <GoogleSignIn
