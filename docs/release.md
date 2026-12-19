@@ -23,6 +23,16 @@ releases.
 6. Build the React client and confirm FastAPI serves `GET /`, matching
    `/assets/{asset}` files, and `404` for an unknown asset.
 
+Google authentication requires server-only `GOOGLE_AUTH_*` settings for the
+authorization, token, JWKS, issuer, client, callback, app origin, approved
+subject, and positive session duration values. The callback is
+`/auth/google/callback`; frontend code should initiate only the relative
+`/api/auth/google/start` route or its `/auth/google/start` alias. The adapter
+uses process-local, short-lived state transactions, so deploy this release with
+one backend process unless that store is replaced with shared infrastructure.
+Provider tokens are discarded after ID token verification and are never
+returned to browser code.
+
 If `DATABASE_URL` is set, preview seeding uses that PostgreSQL database and
 fails with a nonzero result if the connection or permissions are invalid. If
 `DATABASE_URL` is unset, the preview harness uses a local SQLite file ignored
