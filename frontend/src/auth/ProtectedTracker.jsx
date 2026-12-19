@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 import { sessionGate } from './sessionGate.js';
 
 export const PROTECTED_VIEWS = {
@@ -19,11 +21,20 @@ export default function ProtectedTracker({
   view,
 }) {
   const isMounted = sessionGate.isActive(generation);
+  const headingRef = useRef(null);
+
+  useEffect(() => {
+    if (isMounted) {
+      headingRef.current?.focus();
+    }
+  }, [generation, isMounted, view]);
 
   return (
     <section className="tracker-card protected-tracker" aria-labelledby="protected-tracker-title">
       <p className="tracker-kicker">Private tracker</p>
-      <h1 id="protected-tracker-title">{protectedViewLabel(view)}</h1>
+      <h1 id="protected-tracker-title" ref={headingRef} tabIndex="-1">
+        {protectedViewLabel(view)}
+      </h1>
       <div className="protected-tracker-panel">
         {isMounted ? (
           children

@@ -11,6 +11,7 @@ import {
   AUTH_RESULT_MESSAGE_TYPE,
   sessionGate,
 } from './auth/sessionGate.js';
+import { EXPENSE_OUTCOMES } from './expenses/expenseController.js';
 
 const originalFetch = global.fetch;
 const originalOpen = window.open;
@@ -101,7 +102,140 @@ test('TASK-002 AC-002 switches between protected tracker mounts after approval',
 
   expect(screen.getByRole('heading', { name: /expense list/i })).toBeTruthy();
   expect(expenseListButton.getAttribute('aria-current')).toBe('page');
-  expect(screen.getByText(/ready for FEAT-001/i)).toBeTruthy();
+  expect(screen.getByRole('heading', { name: /saved expenses/i })).toBeTruthy();
+});
+
+test('TASK-003 AC-004 valid saves open list and invalid saves focus first invalid field', async () => {
+  /**
+   * feature_id: REQ-001/REQ-002/REQ-003
+   * run_id: 998715d165e44547b0bacc41ee2cb7d8
+   * task_id: TASK-003
+   * acceptance_criterion: AC-004
+   * Verifies a committed save opens the list with confirmed values, while an
+   * invalid save focuses the first invalid field and does not append a row.
+   */
+  const popup = { closed: false, close: jest.fn() };
+  const records = [];
+  const expenseController = {
+    appendExpense: jest.fn(async (generation, draft) => {
+      const record = {
+        amount: draft.amount,
+        date: draft.date,
+        description: draft.description,
+        id: records.length + 1,
+      };
+      records.unshift(record);
+      return {
+        ok: true,
+        record,
+        type: EXPENSE_OUTCOMES.saved,
+      };
+    }),
+    listExpenses: jest.fn(async () => ({
+      ok: true,
+      records,
+      type: 'list',
+    })),
+  };
+  window.open = jest.fn(() => popup);
+
+  render(<App expenseController={expenseController} />);
+
+  fireEvent.click(screen.getByRole('button', { name: /sign in with google/i }));
+  await approveCurrentPopup(popup);
+
+  fireEvent.click(await screen.findByRole('button', { name: /^save expense$/i }));
+
+  expect(screen.getByLabelText(/expense date/i)).toBe(document.activeElement);
+  expect(expenseController.appendExpense).not.toHaveBeenCalled();
+  expect(screen.getByRole('heading', { name: /record expense/i })).toBeTruthy();
+
+  fireEvent.change(screen.getByLabelText(/expense date/i), {
+    target: { value: '2026-12-18' },
+  });
+  fireEvent.change(screen.getByLabelText(/amount \(cad\)/i), {
+    target: { value: '12.50' },
+  });
+  fireEvent.change(screen.getByLabelText(/description/i), {
+    target: { value: 'Team lunch' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /^save expense$/i }));
+
+  expect(await screen.findByText('Expense saved.')).toBeTruthy();
+  expect(screen.getByRole('heading', { name: /expense list/i })).toBeTruthy();
+  expect(screen.getByText('Team lunch')).toBeTruthy();
+  expect(screen.getByText('CAD 12.50')).toBeTruthy();
+  expect(screen.getByText('Dec 18, 2026')).toBeTruthy();
+});
+
+test('TASK-003 AC-005 separates read errors, preserves failed-write draft, and clears on sign-out', async () => {
+  /**
+   * feature_id: REQ-001/REQ-002/REQ-003/REQ-004
+   * run_id: 998715d165e44547b0bacc41ee2cb7d8
+   * task_id: TASK-003
+   * acceptance_criterion: AC-005
+   * Verifies read errors are not empty states, write failure keeps the draft
+   * without a saved row, and ending the session removes workspace state.
+   */
+  const popup = { closed: false, close: jest.fn() };
+  let readMode = 'error';
+  const expenseController = {
+    appendExpense: jest.fn(async () => ({
+      ok: false,
+      operation: 'append',
+      type: EXPENSE_OUTCOMES.storageError,
+    })),
+    listExpenses: jest.fn(async () => {
+      if (readMode === 'error') {
+        return {
+          ok: false,
+          operation: 'list',
+          type: EXPENSE_OUTCOMES.storageError,
+        };
+      }
+
+      return {
+        ok: true,
+        records: [],
+        type: 'list',
+      };
+    }),
+  };
+  window.open = jest.fn(() => popup);
+
+  render(<App expenseController={expenseController} />);
+
+  fireEvent.click(screen.getByRole('button', { name: /sign in with google/i }));
+  await approveCurrentPopup(popup);
+  fireEvent.click(await screen.findByRole('button', { name: /expense list/i }));
+
+  expect(await screen.findByText(/saved expenses are unavailable/i)).toBeTruthy();
+  expect(screen.queryByText(/no expenses yet/i)).toBeNull();
+
+  readMode = 'empty';
+  fireEvent.click(screen.getAllByRole('button', { name: /^record expense$/i })[0]);
+  fireEvent.change(screen.getByLabelText(/expense date/i), {
+    target: { value: '2026-12-18' },
+  });
+  fireEvent.change(screen.getByLabelText(/amount \(cad\)/i), {
+    target: { value: '48.25' },
+  });
+  fireEvent.change(screen.getByLabelText(/description/i), {
+    target: { value: 'Train fare' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /^save expense$/i }));
+
+  expect(await screen.findByText(/expense was not saved/i)).toBeTruthy();
+  expect(screen.getByLabelText(/amount \(cad\)/i).value).toBe('48.25');
+  expect(screen.getByLabelText(/description/i).value).toBe('Train fare');
+
+  fireEvent.click(screen.getByRole('button', { name: /expense list/i }));
+  expect(await screen.findByText(/no expenses yet/i)).toBeTruthy();
+  expect(screen.queryByText('Train fare')).toBeNull();
+
+  fireEvent.click(screen.getByRole('button', { name: /sign out/i }));
+  expect(screen.getByRole('heading', { name: /sign in to your tracker/i })).toBeTruthy();
+  expect(screen.queryByText('Train fare')).toBeNull();
 });
 
 test('TASK-002 AC-002 non-approved results offer retry without opening tracker', async () => {
