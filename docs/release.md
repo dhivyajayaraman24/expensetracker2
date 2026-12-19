@@ -83,6 +83,20 @@ Chrome, Firefox, and Safari:
    full browser quit followed by session restore.
 6. Browser storage remains free of Google tokens or session objects after
    success, denial, cancellation, failure, sign-out, and expiry.
+7. Expense records remain local after a full browser quit and restart with
+   restoration, are removed only by clearing site data, and do not appear in a
+   different browser.
+8. Network inspection during load, Google sign-in, saving, list viewing,
+   sign-out, expiry, and restore shows no expense date, amount, or description
+   fields and no expense API endpoint.
+9. Expense descriptions render as literal text, including sample text that
+   contains angle brackets.
+
+Record the detailed browser, privacy, and 1,000-record local performance
+evidence in `docs/expense-verification.md`. The 1,000-record check must use the
+local production build, current desktop Chrome, Firefox, and Safari, browser
+versions, hardware details, and a submit-to-committed-row target of no more
+than one second per browser.
 
 If `DATABASE_URL` is set, preview seeding uses that PostgreSQL database and
 fails with a nonzero result if the connection or permissions are invalid. If
@@ -100,6 +114,20 @@ Capture these checks separately for each production release:
   result for the stable canonical origin.
 - Alert delivery: trigger the provider test notification or a failing test URL
   and record that the configured recipient received the alert.
+- Expense configuration: record owner confirmation of fixed currency code and
+  display precision. The current release configuration is `CAD` with display
+  precision `2`; stored decimal strings must remain exact and must not be
+  silently rounded.
+- Sample data: confirm there are no production sample imports, prototype
+  migrations, startup seed records, or preview sample records enabled for the
+  expense flow.
+- Immutability and storage warning: demonstrate that saved expenses have no
+  edit or delete controls and that the browser-local storage warning is visible
+  before real use.
+- KPI-001 manual plan: owner counts missed expenses from receipts and bank
+  records against the previous tracking records for the two weeks before
+  launch, then against this tracker for the first two weeks after launch,
+  targeting fewer missed expenses. Do not add KPI instrumentation.
 
 Do not report an uptime percentage or alert response SLA for this release.
 Expense logging, browser telemetry, production password login, and account

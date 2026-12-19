@@ -71,7 +71,7 @@ export async function completeGoogleSignIn(
       };
 
       if (outcome === 'approved') {
-        message.expiresAt = Date.now() + expiresInMs;
+        message.expiresInMs = expiresInMs;
       }
 
       await route.fulfill({
@@ -82,6 +82,10 @@ export async function completeGoogleSignIn(
   <body>
     <script>
       const message = ${JSON.stringify(message)};
+      if (message.outcome === 'approved') {
+        message.expiresAt = Date.now() + message.expiresInMs;
+        delete message.expiresInMs;
+      }
       if (window.opener && !window.opener.closed) {
         window.opener.postMessage(message, window.location.origin);
         window.close();
@@ -139,9 +143,10 @@ export async function expectGoogleSignInAvailable(page: Page) {
 }
 
 export async function expectProtectedNavigationAvailable(page: Page) {
-  await expect(page.getByRole('button', { name: 'Record expense' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Expense list' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  const navigation = page.getByLabel('Tracker navigation');
+  await expect(navigation.getByRole('button', { name: 'Record expense' })).toBeVisible();
+  await expect(navigation.getByRole('button', { name: 'Expense list' })).toBeVisible();
+  await expect(navigation.getByRole('button', { name: 'Sign out' })).toBeVisible();
 }
 
 export async function expectProtectedNavigationUnavailable(page: Page) {
@@ -162,17 +167,18 @@ export async function expectProtectedRecordAndList(page: Page) {
 }
 
 export async function chooseRecordAndListViews(page: Page) {
-  await page.getByRole('button', { name: 'Expense list' }).click();
+  const navigation = page.getByLabel('Tracker navigation');
+  await navigation.getByRole('button', { name: 'Expense list' }).click();
   await expect(page.getByRole('heading', { name: 'Expense list', level: 1 })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Expense list' })).toHaveAttribute('aria-current', 'page');
+  await expect(navigation.getByRole('button', { name: 'Expense list' })).toHaveAttribute('aria-current', 'page');
 
-  await page.getByRole('button', { name: 'Record expense' }).click();
+  await navigation.getByRole('button', { name: 'Record expense' }).click();
   await expect(page.getByRole('heading', { name: 'Record expense', level: 1 })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Record expense' })).toHaveAttribute('aria-current', 'page');
+  await expect(navigation.getByRole('button', { name: 'Record expense' })).toHaveAttribute('aria-current', 'page');
 }
 
 export async function expectSavedExpenseVisible(page: Page) {
-  await page.getByRole('button', { name: 'Expense list' }).click();
+  await page.getByLabel('Tracker navigation').getByRole('button', { name: 'Expense list' }).click();
   await expect(page.getByRole('heading', { name: 'Expense list', level: 1 })).toBeVisible();
   await expect(page.getByText(/protected expense workspace is ready/i)).toBeVisible();
 }

@@ -1,0 +1,478 @@
+{
+  "feature_id": "FEAT-001",
+  "task_id": "TASK-005",
+  "run_id": "998715d165e44547b0bacc41ee2cb7d8",
+  "version": 1,
+  "determinism": {
+    "simulated_local_today": "2025-03-10",
+    "uses_wall_clock": false,
+    "uses_random_values": false,
+    "contains_real_records": false
+  },
+  "credential_policy": {
+    "stores_credentials": false,
+    "stores_google_tokens": false,
+    "stores_real_google_subjects": false,
+    "notes": "This fixture describes deterministic manual expense log states only. It stores no passwords, OAuth codes, Google tokens, real account identifiers, or real expense records."
+  },
+  "sample_currency_config": {
+    "sample_only": true,
+    "code": "CAD",
+    "display_precision": 2,
+    "reason": "Represents one stable non-secret business currency for scenario data only."
+  },
+  "valid_expense_records": [
+    {
+      "id": "REC-FEAT-001-TODAY-PARKING",
+      "data_shape": "DATA-001",
+      "record": {
+        "date": "2025-03-10",
+        "amount": "18.40",
+        "description": "Downtown client parking"
+      }
+    },
+    {
+      "id": "REC-FEAT-001-PAST-PAPER",
+      "data_shape": "DATA-001",
+      "record": {
+        "date": "2025-02-14",
+        "amount": "143.25",
+        "description": "Printer paper restock"
+      }
+    },
+    {
+      "id": "REC-FEAT-001-EXISTING-SUPPLIES",
+      "data_shape": "DATA-001",
+      "record": {
+        "date": "2025-03-01",
+        "amount": "37.60",
+        "description": "Office tea and supplies"
+      }
+    }
+  ],
+  "raw_invalid_form_inputs": [
+    {
+      "id": "RAW-FEAT-001-MISSING-REQUIRED",
+      "date": "",
+      "amount": "",
+      "description": "",
+      "expected_field_feedback": [
+        "date_required",
+        "amount_required",
+        "description_required"
+      ]
+    },
+    {
+      "id": "RAW-FEAT-001-BLANK-DESCRIPTION",
+      "date": "2025-02-28",
+      "amount": "22.10",
+      "description": "   ",
+      "expected_field_feedback": [
+        "description_required"
+      ]
+    },
+    {
+      "id": "RAW-FEAT-001-INVALID-DATE",
+      "date": "2025-02-30",
+      "amount": "22.10",
+      "description": "Invalid calendar date",
+      "expected_field_feedback": [
+        "date_invalid"
+      ]
+    },
+    {
+      "id": "RAW-FEAT-001-FUTURE-DATE",
+      "date": "2025-03-11",
+      "amount": "22.10",
+      "description": "Future supplier invoice",
+      "expected_field_feedback": [
+        "date_future"
+      ]
+    },
+    {
+      "id": "RAW-FEAT-001-ZERO-AMOUNT",
+      "date": "2025-03-09",
+      "amount": "0.00",
+      "description": "Zero amount check",
+      "expected_field_feedback": [
+        "amount_positive"
+      ]
+    },
+    {
+      "id": "RAW-FEAT-001-NEGATIVE-AMOUNT",
+      "date": "2025-03-09",
+      "amount": "-4.50",
+      "description": "Negative amount check",
+      "expected_field_feedback": [
+        "amount_positive"
+      ]
+    },
+    {
+      "id": "RAW-FEAT-001-NONNUMERIC-AMOUNT",
+      "date": "2025-03-09",
+      "amount": "twelve dollars",
+      "description": "Nonnumeric amount check",
+      "expected_field_feedback": [
+        "amount_malformed"
+      ]
+    }
+  ],
+  "draft_inputs": [
+    {
+      "id": "DRAFT-FEAT-001-WRITE-FAILURE",
+      "date": "2025-03-09",
+      "amount": "64.05",
+      "description": "Courier delivery"
+    },
+    {
+      "id": "DRAFT-FEAT-001-NOT-RESTORED",
+      "date": "2025-03-08",
+      "amount": "11.30",
+      "description": "Unsubmitted notebook"
+    }
+  ],
+  "state_cases": [
+    {
+      "id": "STATE-FEAT-001-CLEAN-PROFILE",
+      "browser_profile": "clean",
+      "storage": {
+        "read_result": "success",
+        "records": []
+      },
+      "expected_state": {
+        "empty_list_message": true,
+        "record_expense_available": true
+      }
+    },
+    {
+      "id": "STATE-FEAT-001-RETAINED-LIST",
+      "browser_profile": "usual-browser",
+      "storage": {
+        "read_result": "success",
+        "records": [
+          "REC-FEAT-001-TODAY-PARKING"
+        ]
+      },
+      "expected_state": {
+        "saved_records_visible_after_approved_sign_in": true,
+        "draft_restored_after_fresh_sign_in": false
+      }
+    },
+    {
+      "id": "STATE-FEAT-001-READ-FAILURE",
+      "browser_profile": "usual-browser",
+      "storage": {
+        "read_result": "failure",
+        "records": "unavailable"
+      },
+      "expected_state": {
+        "unavailable_message": true,
+        "empty_list_message": false
+      }
+    },
+    {
+      "id": "STATE-FEAT-001-WRITE-FAILURE",
+      "browser_profile": "usual-browser",
+      "storage": {
+        "read_result": "success",
+        "write_result": "failure",
+        "records": [
+          "REC-FEAT-001-EXISTING-SUPPLIES"
+        ]
+      },
+      "draft_id": "DRAFT-FEAT-001-WRITE-FAILURE",
+      "expected_state": {
+        "not_saved_message": true,
+        "draft_retained_while_signed_in": true,
+        "list_unchanged": true
+      }
+    },
+    {
+      "id": "STATE-FEAT-001-SEPARATE-BROWSER",
+      "browser_profile": "separate-clean-browser",
+      "storage": {
+        "read_result": "success",
+        "records": []
+      },
+      "expected_state": {
+        "previous_browser_record_visible": false,
+        "record_expense_available": true
+      }
+    },
+    {
+      "id": "STATE-FEAT-001-CLEARED-SITE-DATA",
+      "browser_profile": "usual-browser-after-site-data-clear",
+      "storage": {
+        "read_result": "success",
+        "records": []
+      },
+      "expected_state": {
+        "previous_record_visible": false,
+        "record_expense_available": true
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "CASE-FEAT-001-VALID-TODAY",
+      "description": "Saving an expense dated on simulated local today commits and displays the record.",
+      "record_id": "REC-FEAT-001-TODAY-PARKING",
+      "start_state": "STATE-FEAT-001-CLEAN-PROFILE",
+      "expected_state": {
+        "save_confirmation": true,
+        "expense_list_opens": true,
+        "record_visible": true,
+        "edit_controls_available": false,
+        "delete_controls_available": false,
+        "currency_picker_available": false
+      }
+    },
+    {
+      "id": "CASE-FEAT-001-VALID-PAST",
+      "description": "Saving an expense dated before simulated local today commits and displays the record.",
+      "record_id": "REC-FEAT-001-PAST-PAPER",
+      "start_state": "STATE-FEAT-001-RETAINED-LIST",
+      "expected_state": {
+        "save_confirmation": true,
+        "expense_list_opens": true,
+        "record_visible": true,
+        "edit_controls_available": false,
+        "delete_controls_available": false,
+        "currency_picker_available": false
+      }
+    },
+    {
+      "id": "CASE-FEAT-001-MISSING-REQUIRED",
+      "description": "Missing date, amount, and description show field-specific feedback and do not add a record.",
+      "raw_input_id": "RAW-FEAT-001-MISSING-REQUIRED",
+      "unchanged_records": [
+        "REC-FEAT-001-EXISTING-SUPPLIES"
+      ]
+    },
+    {
+      "id": "CASE-FEAT-001-BLANK-DESCRIPTION",
+      "description": "A description containing only spaces shows description feedback and does not add a record.",
+      "raw_input_id": "RAW-FEAT-001-BLANK-DESCRIPTION",
+      "unchanged_records": [
+        "REC-FEAT-001-EXISTING-SUPPLIES"
+      ]
+    },
+    {
+      "id": "CASE-FEAT-001-INVALID-DATE",
+      "description": "A non-calendar date shows date feedback and does not add a record.",
+      "raw_input_id": "RAW-FEAT-001-INVALID-DATE",
+      "unchanged_records": [
+        "REC-FEAT-001-EXISTING-SUPPLIES"
+      ]
+    },
+    {
+      "id": "CASE-FEAT-001-FUTURE-DATE",
+      "description": "A date after simulated local today shows future-date feedback and does not add a record.",
+      "raw_input_id": "RAW-FEAT-001-FUTURE-DATE",
+      "unchanged_records": [
+        "REC-FEAT-001-EXISTING-SUPPLIES"
+      ]
+    },
+    {
+      "id": "CASE-FEAT-001-ZERO-AMOUNT",
+      "description": "A zero amount shows positive-amount feedback and does not add a record.",
+      "raw_input_id": "RAW-FEAT-001-ZERO-AMOUNT",
+      "unchanged_records": [
+        "REC-FEAT-001-EXISTING-SUPPLIES"
+      ]
+    },
+    {
+      "id": "CASE-FEAT-001-NEGATIVE-AMOUNT",
+      "description": "A negative amount shows positive-amount feedback and does not add a record.",
+      "raw_input_id": "RAW-FEAT-001-NEGATIVE-AMOUNT",
+      "unchanged_records": [
+        "REC-FEAT-001-EXISTING-SUPPLIES"
+      ]
+    },
+    {
+      "id": "CASE-FEAT-001-NONNUMERIC-AMOUNT",
+      "description": "A nonnumeric amount shows decimal-number feedback and does not add a record.",
+      "raw_input_id": "RAW-FEAT-001-NONNUMERIC-AMOUNT",
+      "unchanged_records": [
+        "REC-FEAT-001-EXISTING-SUPPLIES"
+      ]
+    },
+    {
+      "id": "CASE-FEAT-001-EMPTY-LIST",
+      "description": "A successful read of an empty browser profile is shown as an empty list with a record-expense action.",
+      "state_case_id": "STATE-FEAT-001-CLEAN-PROFILE"
+    },
+    {
+      "id": "CASE-FEAT-001-READ-FAILURE",
+      "description": "A failed browser storage read is shown as unavailable instead of empty.",
+      "state_case_id": "STATE-FEAT-001-READ-FAILURE"
+    },
+    {
+      "id": "CASE-FEAT-001-WRITE-FAILURE-RETAINED-DRAFT",
+      "description": "A failed browser storage write reports not saved, keeps the draft while signed in, and adds no row.",
+      "state_case_id": "STATE-FEAT-001-WRITE-FAILURE"
+    },
+    {
+      "id": "CASE-FEAT-001-SIGN-OUT-RESTORE",
+      "description": "Explicit sign-out hides protected expense controls and a fresh approved sign-in restores saved records from intact site data.",
+      "session_transition": "sign_out",
+      "retained_state_case_id": "STATE-FEAT-001-RETAINED-LIST",
+      "draft_id": "DRAFT-FEAT-001-NOT-RESTORED",
+      "expected_state": {
+        "record_controls_hidden_until_fresh_sign_in": true,
+        "list_controls_hidden_until_fresh_sign_in": true,
+        "submissions_denied_until_fresh_sign_in": true,
+        "saved_list_restored_after_approved_sign_in": true,
+        "draft_restored_after_fresh_sign_in": false
+      }
+    },
+    {
+      "id": "CASE-FEAT-001-FULL-REOPEN-RESTORE",
+      "description": "A full browser close and reopen hides protected controls until a fresh approved sign-in restores saved records from intact site data.",
+      "session_transition": "full_close_and_reopen",
+      "retained_state_case_id": "STATE-FEAT-001-RETAINED-LIST",
+      "draft_id": "DRAFT-FEAT-001-NOT-RESTORED",
+      "expected_state": {
+        "record_controls_hidden_until_fresh_sign_in": true,
+        "list_controls_hidden_until_fresh_sign_in": true,
+        "submissions_denied_until_fresh_sign_in": true,
+        "saved_list_restored_after_approved_sign_in": true,
+        "draft_restored_after_fresh_sign_in": false
+      }
+    },
+    {
+      "id": "CASE-FEAT-001-EXPIRED-SESSION-RESTORE",
+      "description": "An expired session hides protected controls until a fresh approved sign-in restores saved records from intact site data.",
+      "session_transition": "expired_session",
+      "retained_state_case_id": "STATE-FEAT-001-RETAINED-LIST",
+      "draft_id": "DRAFT-FEAT-001-NOT-RESTORED",
+      "expected_state": {
+        "record_controls_hidden_until_fresh_sign_in": true,
+        "list_controls_hidden_until_fresh_sign_in": true,
+        "submissions_denied_until_fresh_sign_in": true,
+        "saved_list_restored_after_approved_sign_in": true,
+        "draft_restored_after_fresh_sign_in": false
+      }
+    },
+    {
+      "id": "CASE-FEAT-001-STORAGE-WARNING",
+      "description": "The browser-only storage warning explains data loss, no recovery, no sync, and direct profile inspection.",
+      "expected_warning_points": [
+        "clearing_browser_data_can_remove_the_list",
+        "tracker_cannot_recover_removed_expenses",
+        "expenses_do_not_sync_to_another_browser",
+        "direct_browser_profile_access_can_inspect_saved_data"
+      ]
+    },
+    {
+      "id": "CASE-FEAT-001-SEPARATE-BROWSER-NO-SAVED-ENTRY",
+      "description": "A separate clean browser with approved sign-in starts with no expense records from the usual browser.",
+      "state_case_id": "STATE-FEAT-001-SEPARATE-BROWSER",
+      "source_record_id": "REC-FEAT-001-TODAY-PARKING"
+    },
+    {
+      "id": "CASE-FEAT-001-CLEARED-SITE-DATA-NO-SAVED-ENTRY",
+      "description": "After site data is cleared, approved sign-in starts with no previously saved expense records.",
+      "state_case_id": "STATE-FEAT-001-CLEARED-SITE-DATA",
+      "source_record_id": "REC-FEAT-001-TODAY-PARKING"
+    }
+  ],
+  "scenario_mappings": [
+    {
+      "feature_acceptance_criterion_id": "FAC-001",
+      "scenario": "Saving today's expense and a past expense opens the read-only list",
+      "case_ids": [
+        "CASE-FEAT-001-VALID-TODAY",
+        "CASE-FEAT-001-VALID-PAST"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-002",
+      "scenario": "Missing required fields do not add an expense",
+      "case_ids": [
+        "CASE-FEAT-001-MISSING-REQUIRED"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-002",
+      "scenario": "Blank descriptions and invalid dates do not add an expense",
+      "case_ids": [
+        "CASE-FEAT-001-BLANK-DESCRIPTION",
+        "CASE-FEAT-001-INVALID-DATE",
+        "CASE-FEAT-001-FUTURE-DATE"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-002",
+      "scenario": "Zero, negative, and nonnumeric amounts do not add an expense",
+      "case_ids": [
+        "CASE-FEAT-001-ZERO-AMOUNT",
+        "CASE-FEAT-001-NEGATIVE-AMOUNT",
+        "CASE-FEAT-001-NONNUMERIC-AMOUNT"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-003",
+      "scenario": "Empty saved list offers a way to record an expense",
+      "case_ids": [
+        "CASE-FEAT-001-EMPTY-LIST"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-003",
+      "scenario": "Read failure is shown as unavailable instead of empty",
+      "case_ids": [
+        "CASE-FEAT-001-READ-FAILURE"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-003",
+      "scenario": "Failed save keeps the draft and adds no row",
+      "case_ids": [
+        "CASE-FEAT-001-WRITE-FAILURE-RETAINED-DRAFT"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-004",
+      "scenario": "Sign-out hides expense controls until fresh sign-in restores the saved list",
+      "case_ids": [
+        "CASE-FEAT-001-SIGN-OUT-RESTORE"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-004",
+      "scenario": "Full close and reopen hides expense controls until fresh sign-in restores the saved list",
+      "case_ids": [
+        "CASE-FEAT-001-FULL-REOPEN-RESTORE"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-004",
+      "scenario": "Expired session hides expense controls until fresh sign-in restores the saved list",
+      "case_ids": [
+        "CASE-FEAT-001-EXPIRED-SESSION-RESTORE"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-005",
+      "scenario": "Browser-only storage warning explains loss, recovery, sync, and profile inspection",
+      "case_ids": [
+        "CASE-FEAT-001-STORAGE-WARNING"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-005",
+      "scenario": "Another clean browser does not show a saved expense",
+      "case_ids": [
+        "CASE-FEAT-001-SEPARATE-BROWSER-NO-SAVED-ENTRY"
+      ]
+    },
+    {
+      "feature_acceptance_criterion_id": "FAC-005",
+      "scenario": "Cleared site data does not show a previously saved expense",
+      "case_ids": [
+        "CASE-FEAT-001-CLEARED-SITE-DATA-NO-SAVED-ENTRY"
+      ]
+    }
+  ]
+}
